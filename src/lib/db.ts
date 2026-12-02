@@ -10,7 +10,9 @@ import type {
 import { canTransitionStatus } from "./id-card";
 
 let sqliteDb: DatabaseSync | null = null;
-if (!process.env.DATABASE_URL) {
+// SQLite is a local development/test fallback only. Vercel functions have an
+// ephemeral, read-only application filesystem, so production must use Neon.
+if (!process.env.DATABASE_URL && process.env.NODE_ENV !== "production") {
   const dataDir = path.join(process.cwd(), "data");
   if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
   const configuredPath = process.env.MYNCRA_DB_PATH
