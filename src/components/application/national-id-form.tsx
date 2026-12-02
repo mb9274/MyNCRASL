@@ -96,11 +96,12 @@ export function NationalIdForm({
       ? normalizeInternationalParts(initialDialCode, initialNationalNumber) ?? phone
       : displayPhone(phone),
     email: email ?? "",
-    nationality: "Sierra Leonean",
     preferredContactMethod: "SMS",
     timeZone: timeZoneForCountry(initialCountry || "Sierra Leone"),
     consent: false,
     ...initialValues,
+    // National ID applications are only for Sierra Leonean nationals.
+    nationality: "Sierra Leonean",
   }));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [photo, setPhoto] = useState<PhotoState>({
@@ -211,7 +212,7 @@ export function NationalIdForm({
       const response = await fetch("/api/applications/draft", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ applicationId, formData: values }),
+        body: JSON.stringify({ applicationId: applicationId ?? undefined, formData: values }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error?.message || "Your draft could not be saved.");
@@ -237,9 +238,6 @@ export function NationalIdForm({
     for (const field of fields) {
       if (!field.required) continue;
       if (!value(field.key).trim()) found[field.key] = `${field.label} is required.`;
-    }
-    if (step === 0 && value("nationality") === "Other" && !value("nationalityOther").trim()) {
-      found.nationalityOther = "Please specify your nationality.";
     }
     if (step === 1 && value("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value("email"))) {
       found.email = "Enter a valid email address or leave it blank.";
@@ -450,7 +448,6 @@ export function NationalIdForm({
   }
 
   function renderField(field: ApplicationField) {
-    if (field.key === "nationalityOther" && value("nationality") !== "Other") return null;
     const error = errors[field.key];
     const id = `field-${field.key}`;
     const common = {
@@ -464,7 +461,7 @@ export function NationalIdForm({
       className: `input ${error ? "border-red-500" : ""}`,
     };
     return (
-      <div key={field.key} className={["nationalityOther", "applicationLocation", "countryOfResidence", "overseasAddress", "residentialAddress"].includes(field.key) ? "sm:col-span-2" : ""}>
+      <div key={field.key} className={["applicationLocation", "countryOfResidence", "overseasAddress", "residentialAddress"].includes(field.key) ? "sm:col-span-2" : ""}>
         <label className="label" htmlFor={id}>
           {field.label}
           {field.required ? <span className="text-red-700"> *</span> : <span className="font-normal text-ink-500"> (optional)</span>}

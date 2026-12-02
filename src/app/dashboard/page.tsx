@@ -8,8 +8,10 @@ import {
   isDiaspora,
   timeZoneForApplication,
 } from "@/lib/application-config";
+import { NationalIdCardPanel } from "@/components/application/national-id-card-panel";
 import { getCurrentUser, getLanguagePreference } from "@/lib/auth";
-import { listApplicationsForUser, listNotificationOutbox, listNotifications, listOverseasArrangements } from "@/lib/db";
+import { listApplicationsForUser, listNotificationOutbox, listNotifications, listOffices, listOverseasArrangements } from "@/lib/db";
+import { isCardViewable } from "@/lib/id-card";
 import { translate } from "@/lib/i18n";
 import { displayPhone } from "@/lib/validation";
 
@@ -18,13 +20,20 @@ export default async function DashboardPage() {
   if (!user) redirect("/login");
   const lang = await getLanguagePreference();
   const t = (key: Parameters<typeof translate>[1]) => translate(lang, key);
-  const notifications = listNotifications(user.id);
-  const outbox = listNotificationOutbox(user.id);
-  const applications = listApplicationsForUser(user.id);
+  const [notifications, outbox, applications, offices] = await Promise.all([
+    listNotifications(user.id), listNotificationOutbox(user.id), listApplicationsForUser(user.id), listOffices(),
+  ]);
+  const cardApplication = applications.find(isCardViewable)
+    ?? applications.find((application) => application.status !== "draft")
+    ?? applications[0]
+    ?? null;
+  const cardOffice = cardApplication?.collectionOfficeId
+    ? offices.find((office) => office.id === cardApplication.collectionOfficeId) ?? null
+    : null;
   const overseasCountry = user.countryOfResidence && user.countryOfResidence !== "Sierra Leone"
     ? user.countryOfResidence
     : null;
-  const arrangements = overseasCountry ? listOverseasArrangements(overseasCountry) : [];
+  const arrangements = overseasCountry ? await listOverseasArrangements(overseasCountry) : [];
 
   const actions = [
     { title: t("applyId"), description: "Start a new national ID application", href: "/apply", icon: "ID", enabled: true },
@@ -32,7 +41,6 @@ export default async function DashboardPage() {
     { title: t("myApplications"), description: "Track submitted applications", href: "/applications", icon: "📋", enabled: true },
     { title: t("appointments"), description: "Book or view office appointments", href: "/appointments", icon: "📅", enabled: false },
     { title: t("voiceBridge"), description: "Speak or listen in your language", href: "/voicebridge", icon: "🎙", enabled: false },
-    { title: t("wallet"), description: "View officially issued credentials", href: "/wallet", icon: "▣", enabled: false },
     { title: t("community"), description: "Assisted registration and support", href: "/community", icon: "🤝", enabled: false },
     { title: t("diaspora"), description: "Services from abroad", href: "/diaspora", icon: "🌍", enabled: true },
     { title: t("civilRegistration"), description: "Birth, marriage, death and certificates", href: "/services", icon: "📄", enabled: false },
@@ -88,7 +96,9 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <section className="mt-8">
+      <NationalIdCardPanel application={cardApplication} office={cardOffice} />
+
+      <section className="mt-10">
         <h2 className="text-xl font-bold">{t("services")}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {actions.map((action) => (
@@ -184,8 +194,8 @@ export default async function DashboardPage() {
 
           {outbox.length > 0 && (
             <div className="mt-5 border-t border-slate-200 pt-4">
-              <h3 className="font-bold">Email and WhatsApp queue</h3>
-              <p className="mt-1 text-xs text-amber-800">Prototype only — these messages were queued, not delivered.</p>
+              <h3 className="font-bold">Prototype email queue</h3>
+              <p className="mt-1 text-xs text-amber-800">Prototype only — these email messages were queued, not delivered. WhatsApp card-ready notifications use the tracked provider record shown to staff.</p>
               <ul className="mt-3 space-y-2">
                 {outbox.slice(0, 5).map((message) => (
                   <li key={message.id} className="rounded-lg bg-slate-50 p-3 text-xs">

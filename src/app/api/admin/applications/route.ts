@@ -6,8 +6,8 @@ export const runtime = "nodejs";
 
 export async function GET() {
   try {
-    await requireRole(["admin"]);
-    return ok({ applications: listAllApplications() });
+    await requireRole(["staff", "admin"]);
+    return ok({ applications: await listAllApplications() });
   } catch (error) {
     return handleError(error);
   }

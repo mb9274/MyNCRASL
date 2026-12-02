@@ -11,11 +11,15 @@ import {
 } from "@/lib/application-config";
 import { findCountry } from "@/lib/countries";
 import { getCurrentUser } from "@/lib/auth";
+import { isCardViewable } from "@/lib/id-card";
 import {
   findApplicationForUser,
+  findApplicationById,
   listApplicationEvents,
+  listApplicationEventsForStaff,
   listOverseasArrangements,
   listSupportingDocuments,
+  listSupportingDocumentsForStaff,
 } from "@/lib/db";
 import type { ApplicationStatus } from "@/lib/types";
 
@@ -35,18 +39,19 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
   if (!user) redirect("/login");
 
   const { id } = await params;
-  const application = findApplicationForUser(user.id, id);
+  const isStaff = user.role === "staff" || user.role === "admin";
+  const application = isStaff ? await findApplicationById(id) : await findApplicationForUser(user.id, id);
   if (!application) notFound();
 
-  const events = listApplicationEvents(user.id, id);
-  const documents = listSupportingDocuments(user.id, id);
+  const events = isStaff ? await listApplicationEventsForStaff(id) : await listApplicationEvents(user.id, id);
+  const documents = isStaff ? await listSupportingDocumentsForStaff(id) : await listSupportingDocuments(user.id, id);
   const info = STATUS_INFO[application.status];
   const name = applicantsName(application.formData);
   const previewUrl = application.photoStoragePath ? `/api/applications/${application.id}/photo` : "";
   const abroad = isDiaspora(application.formData);
   const timeZone = timeZoneForApplication(application.formData);
   const country = countryOfResidence(application.formData);
-  const arrangements = abroad ? listOverseasArrangements(country) : [];
+  const arrangements = abroad ? await listOverseasArrangements(country) : [];
   const countryInfo = findCountry(country);
   const submittedDate = formatApplicationDate(
     application.status === "draft" ? application.createdAt : application.submittedAt,
@@ -68,6 +73,9 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
           {abroad && <p className="mt-1 text-sm text-ink-500">Country of residence: {country}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {isCardViewable(application) && (
+            <Link href={`/applications/${application.id}/card`} className="btn-primary">View card preview</Link>
+          )}
           {application.status !== "draft" && (
             <Link href={`/applications/${application.id}/print`} className="btn-secondary">Print confirmation</Link>
           )}

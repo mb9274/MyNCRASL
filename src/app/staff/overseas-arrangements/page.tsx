@@ -9,7 +9,7 @@ export default async function StaffOverseasArrangementsPage() {
   if (!user) redirect("/login");
   if (user.role !== "admin") redirect("/staff");
 
-  const arrangements = listAllOverseasArrangements();
+  const arrangements = await listAllOverseasArrangements();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">

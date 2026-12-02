@@ -66,9 +66,7 @@ function stripInternationalTrunkZero(digits: string): string {
 export function normalizeInternationalPhone(input: string): string | null {
   const raw = input.trim();
   if (!raw) return null;
-  if (!raw.startsWith("+") && !raw.startsWith("00")) return null;
   let digits = raw.replace(/\D/g, "");
-  // `00` is the international access prefix, not part of the country code.
   if (raw.startsWith("00")) digits = digits.replace(/^00/, "");
   digits = stripInternationalTrunkZero(digits);
   if (digits.length < 8 || digits.length > 15) return null;
@@ -91,7 +89,14 @@ export function normalizeInternationalParts(dialCode: string, nationalNumber: st
  */
 export function normalizeLoginPhone(identifier: string): string | null {
   const raw = identifier.trim();
+  if (!raw) return null;
   if (raw.startsWith("+") || raw.startsWith("00")) return normalizeInternationalPhone(raw);
-  return normalizeSierraLeonePhone(raw);
+  const sl = normalizeSierraLeonePhone(raw);
+  if (sl) return sl;
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length >= 8 && digits.length <= 15) {
+    return normalizeInternationalPhone(`+${digits}`);
+  }
+  return null;
 }
 

@@ -55,6 +55,54 @@
   .badge {
     @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold;
   }
+  .id-card-face {
+    container-type: inline-size;
+  }
+  .id-card-content {
+    padding: 4%;
+  }
+  .id-card-watermark {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(-18deg);
+    color: rgb(255 255 255 / 16%);
+    font-size: clamp(0.7rem, 5cqw, 1.8rem);
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    text-align: center;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+  .id-card-kicker {
+    font-size: clamp(0.45rem, 1.65cqw, 0.68rem);
+    line-height: 1.2;
+  }
+  .id-card-subtitle {
+    font-size: clamp(0.5rem, 1.8cqw, 0.75rem);
+    line-height: 1.2;
+  }
+  .id-card-photo {
+    width: 100%;
+    max-height: 100%;
+  }
+  .id-card-name {
+    font-size: clamp(0.65rem, 3cqw, 1.25rem);
+  }
+  .id-card-fields {
+    font-size: clamp(0.43rem, 1.45cqw, 0.65rem);
+  }
+  .id-card-reference {
+    font-size: clamp(0.42rem, 1.35cqw, 0.62rem);
+    line-height: 1.2;
+  }
+  .id-card-status {
+    font-size: clamp(0.42rem, 1.4cqw, 0.62rem);
+    line-height: 1.2;
+  }
 }
 
 .showcase-stage {
@@ -164,8 +212,15 @@
   }
 
   .print-watermark,
-  .print-watermark span {
+  .print-watermark span,
+  .card-print-area {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  .card-print-area {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 }

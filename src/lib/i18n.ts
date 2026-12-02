@@ -45,7 +45,6 @@ const en = {
   myApplications: "My applications",
   appointments: "Appointments",
   notifications: "Notifications",
-  wallet: "Digital wallet",
   voiceBridge: "VoiceBridge",
   community: "Community Connect",
   diaspora: "Diaspora services",

@@ -9,7 +9,7 @@ export default async function DiasporaPage() {
   const country = user?.countryOfResidence && user.countryOfResidence !== "Sierra Leone"
     ? user.countryOfResidence
     : null;
-  const arrangements = listOverseasArrangements(country ?? undefined);
+  const arrangements = await listOverseasArrangements(country ?? undefined);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">

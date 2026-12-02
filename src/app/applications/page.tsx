@@ -16,7 +16,7 @@ export default async function ApplicationsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const applications = listApplicationsForUser(user.id);
+  const applications = await listApplicationsForUser(user.id);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">

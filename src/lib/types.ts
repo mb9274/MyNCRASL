@@ -43,9 +43,27 @@ export interface Application {
   type: string;
   status: ApplicationStatus;
   formData: Record<string, unknown>;
+  duplicateStatus: "clear" | "flagged" | "confirmed_duplicate" | "reviewed_clear" | "verification_requested" | "escalated";
+  duplicateMatches: Array<{ applicationId: string; reference: string; reasons: string[]; confidence?: "low" | "medium" | "high"; score?: number }>;
+  duplicateReviewNote: string | null;
+  duplicateReviewedBy: string | null;
+  duplicateReviewedAt: string | null;
   officeId: string | null;
   appointmentAt: string | null;
   submittedAt: string | null;
+  cardViewEnabled: boolean;
+  cardApprovedAt: string | null;
+  cardApprovedBy: string | null;
+  cardProcessingAt: string | null;
+  cardProcessingBy: string | null;
+  cardReadyAt: string | null;
+  cardReadyBy: string | null;
+  collectionOfficeId: string | null;
+  collectionInstructions: string | null;
+  collectionConfirmedAt: string | null;
+  collectionConfirmedBy: string | null;
+  collectedAt: string | null;
+  collectedBy: string | null;
   photoDocumentId: string | null;
   photoStoragePath: string | null;
   photoOriginalName: string | null;
@@ -53,6 +71,18 @@ export interface Application {
   photoSizeBytes: number | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface DuplicateQueueCase {
+  id: string;
+  status: "open" | "confirmed_duplicate" | "false_match" | "verification_requested" | "escalated";
+  confidence: "low" | "medium" | "high";
+  score: number;
+  createdAt: string;
+  updatedAt: string;
+  application: Application;
+  matches: Array<{ application: Application; confidence: "low" | "medium" | "high"; score: number; reasons: string[] }>;
+  reviews: Array<{ action: string; comment: string; reviewerName: string; createdAt: string }>;
 }
 
 export interface DocumentRecord {
@@ -112,6 +142,33 @@ export interface NotificationOutbox {
   body: string;
   status: "queued_not_sent";
   createdAt: string;
+}
+
+export const WHATSAPP_MESSAGE_STATUSES = ["queued", "sent", "delivered", "failed"] as const;
+export type WhatsappMessageStatus = (typeof WHATSAPP_MESSAGE_STATUSES)[number];
+
+/**
+ * Delivery record for the official WhatsApp Business Cloud API. A record is
+ * stored before a send is attempted so failures can be shown to staff and
+ * retried without duplicating an already-delivered message.
+ */
+export interface WhatsappMessage {
+  id: string;
+  userId: string;
+  applicationId: string;
+  purpose: string;
+  recipient: string;
+  templateName: string;
+  templateLanguage: string;
+  bodyPreview: string;
+  status: WhatsappMessageStatus;
+  providerMessageId: string | null;
+  error: string | null;
+  attempts: number;
+  createdAt: string;
+  updatedAt: string;
+  sentAt: string | null;
+  deliveredAt: string | null;
 }
 
 export interface OverseasArrangement {

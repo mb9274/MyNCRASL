@@ -34,10 +34,10 @@ export function hashVerificationCode(code: string): string {
 }
 
 export async function createUserSession(userId: string): Promise<void> {
-  deleteExpiredSessions();
+  await deleteExpiredSessions();
   const token = crypto.randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  createSession(userId, hashToken(token), expiresAt);
+  await createSession(userId, hashToken(token), expiresAt);
   const jar = await cookies();
   jar.set(COOKIE_NAME, token, {
     httpOnly: true,
@@ -52,9 +52,9 @@ export async function getCurrentUser(): Promise<User | null> {
   const jar = await cookies();
   const token = jar.get(COOKIE_NAME)?.value;
   if (!token) return null;
-  const session = findSessionByTokenHash(hashToken(token));
+  const session = await findSessionByTokenHash(hashToken(token));
   if (!session || session.expires_at < new Date().toISOString()) return null;
-  const user = findUserById(session.user_id);
+  const user = await findUserById(session.user_id);
   if (!user) return null;
   return {
     id: user.id,
@@ -91,10 +91,10 @@ export async function requireRole(roles: User["role"][]): Promise<User> {
 export async function destroyUserSession(): Promise<void> {
   const jar = await cookies();
   const token = jar.get(COOKIE_NAME)?.value;
-  if (token) deleteSessionByTokenHash(hashToken(token));
+  if (token) await deleteSessionByTokenHash(hashToken(token));
   jar.delete(COOKIE_NAME);
 }
 
 export function audit(action: string, actorId?: string | null, detail?: string | null, targetType?: string, targetId?: string) {
-  addAuditLog({ action, actorId, detail, targetType, targetId });
+  return addAuditLog({ action, actorId, detail, targetType, targetId });
 }

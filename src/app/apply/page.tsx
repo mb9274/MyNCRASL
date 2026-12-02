@@ -14,7 +14,7 @@ export default async function ApplyPage({ searchParams }: { searchParams: Search
   const query = await searchParams;
   const from = Array.isArray(query.from) ? query.from[0] : query.from;
   const defaultLocation: ApplicationLocation = from === "abroad" ? "abroad" : "in_sierra_leone";
-  const draft = findDraftApplication(user.id);
+  const draft = await findDraftApplication(user.id);
   const activeLocation = draft?.formData.applicationLocation === "abroad"
     ? "abroad"
     : draft?.formData.applicationLocation === "in_sierra_leone"

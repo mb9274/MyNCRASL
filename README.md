@@ -15,11 +15,10 @@ one at a time.
 
 - **Web:** Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS v4. Responsive, mobile-friendly web first;
   native Android/iOS wrappers are a later phase.
-- **Data:** SQLite via Node's built-in `node:sqlite` (zero external services). The data-access layer in `src/lib/db.ts`
-  is isolated so it can be swapped for PostgreSQL later, as the PRD suggests. There is no Supabase project, Supabase
-  auth or RLS policy in this prototype. Instead, every application, photo, document, event and notification query is
+- **Data:** Neon PostgreSQL via `pg`. The pooled `DATABASE_URL` is used for application queries; `DIRECT_URL` is
+  reserved for schema migration. Every application, photo, document, event and notification query is
   scoped by `user_id`, and admin-only endpoints use role checks.
-- **Documents:** passport photographs and supporting documents are AES-256-GCM encrypted and stored as SQLite BLOBs
+- **Documents:** passport photographs and supporting documents are AES-256-GCM encrypted and stored as PostgreSQL `BYTEA`
   behind logical references such as `db://photos/<applicationId>/<uuid>` and `db://documents/<applicationId>/<uuid>`.
   No temporary local file path is persisted.
 - **Auth:** server-side sessions (httpOnly cookie), scrypt password hashing, hashed verification codes, role-based access.
@@ -36,7 +35,16 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The SQLite database is created automatically at `data/myncra.db`.
+Copy `.env.example` to `.env.local`, set the pooled `DATABASE_URL` and direct `DIRECT_URL` from Neon, and run
+`npm run db:migrate`. It applies the schema and imports existing rows from `data/myncra.db` when that file exists;
+the import can be rerun safely. Then open http://localhost:3000. Set the pooled URL in the deployment host as well.
+
+### Demo sign-in
+
+The `/login` page shows a **Demo sign-in** panel in non-production environments. It signs in as a shared
+`demo.citizen@myncra.local` citizen account so the prototype can be tested without registering. The demo account is
+created on first use, is not an official account, and must not be used for real data. The demo route is disabled in
+production.
 
 Useful scripts: `npm run build`, `npm run lint`, `npm run typecheck`, `npm run test:id-app`.
 
@@ -44,12 +52,14 @@ Useful scripts: `npm run build`, `npm run lint`, `npm run typecheck`, `npm run t
 
 | Variable | Purpose |
 | -------- | ------- |
-| `MYNCRA_DB_PATH` | Optional SQLite file path. Defaults to `data/myncra.db` locally and `/tmp/myncra.db` on Vercel. |
+| `DATABASE_URL` | Pooled Neon PostgreSQL connection string used by the app. |
+| `DIRECT_URL` / `DATABASE_URL_UNPOOLED` | Direct Neon PostgreSQL connection string used only for schema migration. `DIRECT_URL` takes precedence when both are set. |
+| `MYNCRA_DB_PATH` | Optional existing SQLite file to import during migration; defaults to `data/myncra.db`. |
 | `MYNCRA_STORAGE_KEY` | **Set in production.** Secret used to derive the photo/document encryption key. The built-in development fallback is not secure. |
 | `MYNCRA_HIDE_DEMO_CODES` | Set to `true` to hide/skip displaying demo verification codes. |
 
-> On Vercel the filesystem outside `/tmp` is read-only, so the default SQLite database is ephemeral. This is suitable for
-> the public demo only; a real deployment needs an NCRA-approved persistent database and managed key storage.
+> Keep both URLs in local ignored environment files and deployment secrets. The direct URL must be a PostgreSQL
+> connection string, not a Neon Data API URL.
 
 ### Demo verification codes
 
@@ -68,7 +78,7 @@ that nothing was delivered.
 | 4 | Staff & administration portal | FR-08/09, Phase 4 | 🟡 Prototype status/arrangement controls only |
 | 5 | VoiceBridge (voice notes, translation, TTS, human escalation) | FR-10/11/12, Phase 5 | ⏳ |
 | 6 | Community Connect (assisted access, USSD/SMS) | FR-15/17, Phase 6 | ⏳ |
-| 7 | Diaspora + Digital Wallet | FR-13/14, Phase 7 | 🟡 Diaspora application done; wallet pending |
+| 7 | Diaspora registration | FR-13, Phase 7 | 🟡 Diaspora application done |
 | 8 | Civil registration services + hardening | FR-16, Phase 8 | ⏳ |
 
 ## Homepage entry routes and card showcase
@@ -139,7 +149,7 @@ These pages and the matching `/api/admin/*` endpoints are gated by `requireRole(
 
 ## Fictional-data integration test
 
-With the dev server running:
+After running `npm run db:migrate`, with the dev server running:
 
 ```bash
 npm run test:id-app
@@ -194,7 +204,8 @@ src/
     db, auth, i18n, types, validation, http helpers
 scripts/
   test-id-application.mjs  # Fictional-data local and overseas end-to-end check
-data/                      # SQLite database (gitignored)
+src/lib/schema.sql         # PostgreSQL schema and initial office seed
+scripts/migrate-postgres.mjs # Apply schema using DIRECT_URL
 ```
 
 ## Safety & compliance notes
@@ -210,7 +221,7 @@ data/                      # SQLite database (gitignored)
 - Printed output is a prototype confirmation stamped `NOT AN OFFICIAL ID`; it cannot be used as identity documentation.
 - The card showcase is a neutral placeholder until the actual approved design is supplied.
 - Voice data will require explicit consent and a retention/deletion policy before any real processing.
-- The demo stores data in SQLite on Vercel's ephemeral `/tmp`; no real identity data should be entered.
+- The demo stores data in Neon PostgreSQL; no real identity data should be entered.
 
 ## Still requires NCRA approval or integration
 
@@ -224,3 +235,10 @@ data/                      # SQLite database (gitignored)
 - Authorised staff workflows and audit requirements for review, verification and card decisions.
 - A real notification gateway only after legal/privacy approval.
 - Legal/privacy review, retention/deletion policy, accessibility audit and penetration testing before any real use.
+
+## Troubleshooting & FAQ
+
+- **Database connection failure during migration:** Ensure `DIRECT_URL` points to an unpooled PostgreSQL connection string (not a pooled proxy URL).
+- **Encryption warning in production:** Make sure `MYNCRA_STORAGE_KEY` is set to a secure secret in your production deployment environment. The built-in fallback key is only for local development.
+- **Verification code not received:** Remember that this prototype does not send real SMS or emails. The 6-digit code is shown directly on the verification screen and returned by the test APIs.
+

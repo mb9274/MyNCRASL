@@ -8,7 +8,6 @@ const modules = [
   { title: "VoiceBridge", description: "Speak in Krio, Mende, Temne, Limba and more. Voice guidance and translation with human escalation.", icon: "🎙", href: "/voicebridge" },
   { title: "Community Connect", description: "Authorised assistants and community centres help people who cannot easily use a smartphone.", icon: "🤝", href: "/community" },
   { title: "Diaspora", description: "Register from abroad, track progress and view configured overseas instructions.", icon: "🌍", href: "/diaspora" },
-  { title: "Digital Wallet", description: "View officially issued credentials and generate a secure verification QR code.", icon: "▣", href: "/wallet" },
   { title: "Civil Registration", description: "Birth, death and marriage registration and certificate requests, each with its own workflow.", icon: "📄", href: "/services" },
   { title: "Staff Portal", description: "Secure tools for NCRA officers to review applications, documents and status changes.", icon: "⚙", href: "/staff" },
 ];

@@ -6,7 +6,7 @@ import { fail, handleError, ok } from "@/lib/http";
 export const runtime = "nodejs";
 
 const schema = z.object({
-  applicationId: z.string().optional(),
+  applicationId: z.string().nullable().optional(),
   formData: z.record(z.string(), z.unknown()),
 });
 
@@ -16,15 +16,15 @@ export async function POST(request: Request) {
     const input = schema.parse(await request.json());
 
     if (input.applicationId) {
-      const updated = updateDraftForm(user.id, input.applicationId, input.formData);
+      const updated = await updateDraftForm(user.id, input.applicationId, input.formData);
       if (!updated) return fail("Draft not found or it has already been submitted.", 404);
       return ok({ application: updated });
     }
 
-    const existing = findDraftApplication(user.id);
+    const existing = await findDraftApplication(user.id);
     const application = existing
-      ? updateDraftForm(user.id, existing.id, input.formData)!
-      : createDraftApplication(user.id, input.formData);
+      ? (await updateDraftForm(user.id, existing.id, input.formData))!
+      : await createDraftApplication(user.id, input.formData);
     return ok({ application });
   } catch (error) {
     return handleError(error);

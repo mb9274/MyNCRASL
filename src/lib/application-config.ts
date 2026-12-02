@@ -103,17 +103,8 @@ export const PERSONAL_FIELDS: ApplicationField[] = [
     label: "Nationality",
     type: "select",
     required: true,
-    options: [
-      { value: "Sierra Leonean", label: "Sierra Leonean" },
-      { value: "Other", label: "Other" },
-    ],
-  },
-  {
-    key: "nationalityOther",
-    label: "Please specify nationality",
-    type: "text",
-    required: false,
-    hint: "Only if you selected 'Other' nationality",
+    options: [{ value: "Sierra Leonean", label: "Sierra Leonean" }],
+    hint: "National ID applications are only available to Sierra Leonean nationals.",
   },
   {
     key: "existingIdNumber",
@@ -241,8 +232,8 @@ export const STATUS_INFO: Record<ApplicationStatus, { label: string; description
     nextSteps: ["Follow the collection instructions shown", "Bring your reference number"],
   },
   completed: {
-    label: "Completed",
-    description: "The application process is complete in this prototype.",
+    label: "Collected",
+    description: "The identity card was recorded as collected in this prototype.",
     nextSteps: ["Keep your reference number for records"],
   },
 };

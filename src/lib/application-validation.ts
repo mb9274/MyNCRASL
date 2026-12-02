@@ -29,8 +29,7 @@ const baseSchema = z.object({
   placeOfBirth: z.string().trim().min(2, "Enter your place of birth.").max(160, "Place of birth is too long."),
   countryOfBirth: z.enum(countryValues).default("Sierra Leone"),
   gender: z.enum(["Female", "Male", "Other", "Prefer not to say"], { message: "Select a gender." }),
-  nationality: z.enum(["Sierra Leonean", "Other"], { message: "Select your nationality." }),
-  nationalityOther: z.string().trim().max(100).default(""),
+  nationality: z.literal("Sierra Leonean", { message: "Select your nationality." }).default("Sierra Leonean"),
   existingIdNumber: z.string().trim().max(80).default(""),
 
   residentialAddress: z.string().trim().max(300).default(""),
@@ -53,10 +52,6 @@ const baseSchema = z.object({
 export const nationalIdSchema = baseSchema
   .superRefine((data, ctx) => {
     const abroad = data.applicationLocation === "abroad";
-
-    if (data.nationality === "Other" && data.nationalityOther.trim().length < 2) {
-      ctx.addIssue({ code: "custom", path: ["nationalityOther"], message: "Please specify your nationality." });
-    }
 
     if (!abroad) {
       if (data.residentialAddress.trim().length < 5) {

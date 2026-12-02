@@ -1,5 +1,5 @@
-import { requireUser } from "@/lib/auth";
-import { findApplicationForUser, getApplicationPhoto, removeApplicationPhoto, saveApplicationPhoto } from "@/lib/db";
+import { requireRole, requireUser } from "@/lib/auth";
+import { findApplicationForUser, getApplicationPhoto, getApplicationPhotoForStaff, removeApplicationPhoto, saveApplicationPhoto } from "@/lib/db";
 import { fail, handleError, ok } from "@/lib/http";
 import {
   decryptPhoto,
@@ -17,7 +17,7 @@ export async function GET(_request: Request, context: Context) {
   try {
     const user = await requireUser();
     const { id } = await context.params;
-    const document = getApplicationPhoto(user.id, id);
+    const document = user.role === "staff" || user.role === "admin" ? (await requireRole(["staff", "admin"]), await getApplicationPhotoForStaff(id)) : await getApplicationPhoto(user.id, id);
     if (!document) return fail("Photograph not found.", 404);
     const bytes = decryptPhoto(document.content ?? Buffer.alloc(0));
     return new Response(new Uint8Array(bytes), {
@@ -38,11 +38,11 @@ export async function POST(request: Request, context: Context) {
   try {
     const user = await requireUser();
     const { id } = await context.params;
-    const application = findApplicationForUser(user.id, id);
+    const application = await findApplicationForUser(user.id, id);
     if (!application) return fail("Application not found.", 404);
     if (application.status !== "draft") return fail("This application has already been submitted.", 409);
 
-    const form = await request.formData();
+    const form = await request.formData() as unknown as { get(name: string): unknown };
     const file = form.get("photo");
     if (!(file instanceof File)) return fail("Choose a photograph to upload.", 400);
 
@@ -50,7 +50,7 @@ export async function POST(request: Request, context: Context) {
     const error = validatePhoto({ type: file.type, size: file.size, bytes });
     if (error) return fail(error, 422);
 
-    const document = saveApplicationPhoto({
+    const document = await saveApplicationPhoto({
       userId: user.id,
       applicationId: id,
       originalName: file.name.slice(0, 200),
@@ -79,7 +79,7 @@ export async function DELETE(_request: Request, context: Context) {
   try {
     const user = await requireUser();
     const { id } = await context.params;
-    const removed = removeApplicationPhoto(user.id, id);
+    const removed = await removeApplicationPhoto(user.id, id);
     if (!removed) return fail("No photograph to remove.", 404);
     return ok({ removed: true });
   } catch (error) {

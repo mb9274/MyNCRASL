@@ -20,7 +20,7 @@ export default async function PrintConfirmationPage({ params }: { params: Promis
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const { id } = await params;
-  const application = findApplicationForUser(user.id, id);
+  const application = await findApplicationForUser(user.id, id);
   if (!application) notFound();
 
   if (application.status === "draft") {

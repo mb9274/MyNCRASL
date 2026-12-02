@@ -40,13 +40,13 @@ export async function POST(request: Request) {
       if (!phone) return fail("Enter a valid Sierra Leone phone number (8 digits after +232), e.g. 076 123 456 or +232 76 123 456.", 422);
     }
 
-    if (findUserByPhone(phone)) throw new Error("CONFLICT");
+    if (await findUserByPhone(phone)) throw new Error("CONFLICT");
     // Store email addresses in one canonical form so sign-in works regardless
     // of how a person capitalises the address they registered with.
     const email = input.email ? input.email.toLowerCase() : null;
-    if (email && findUserByEmail(email)) throw new Error("CONFLICT");
+    if (email && await findUserByEmail(email)) throw new Error("CONFLICT");
 
-    const user = createUser({
+    const user = await createUser({
       phone,
       email,
       countryOfResidence: abroad ? input.countryOfResidence : "Sierra Leone",
@@ -57,9 +57,9 @@ export async function POST(request: Request) {
     });
 
     const code = generateCode();
-    saveVerificationCode(user.id, "account", hashVerificationCode(code), new Date(Date.now() + 30 * 60 * 1000).toISOString());
+    await saveVerificationCode(user.id, "account", hashVerificationCode(code), new Date(Date.now() + 30 * 60 * 1000).toISOString());
     await createUserSession(user.id);
-    audit("user.registered", user.id, `role=${user.role}; route=${input.registrationRoute}; country=${user.countryOfResidence ?? "unknown"}`);
+    await audit("user.registered", user.id, `role=${user.role}; route=${input.registrationRoute}; country=${user.countryOfResidence ?? "unknown"}`);
 
     return ok(
       {

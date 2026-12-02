@@ -27,7 +27,7 @@ const arrangementSchema = z.object({
 export async function GET() {
   try {
     await requireRole(["admin"]);
-    return ok({ arrangements: listAllOverseasArrangements() });
+    return ok({ arrangements: await listAllOverseasArrangements() });
   } catch (error) {
     return handleError(error);
   }
@@ -37,8 +37,8 @@ export async function POST(request: Request) {
   try {
     const user = await requireRole(["admin"]);
     const input = arrangementSchema.parse(await request.json());
-    const arrangement = saveOverseasArrangement({ ...input, id: null, updatedBy: user.id });
-    audit("overseas_arrangement.created", user.id, `country=${arrangement.country}`, "overseas_arrangement", arrangement.id);
+    const arrangement = await saveOverseasArrangement({ ...input, id: null, updatedBy: user.id });
+    await audit("overseas_arrangement.created", user.id, `country=${arrangement.country}`, "overseas_arrangement", arrangement.id);
     return ok({ arrangement }, 201);
   } catch (error) {
     return handleError(error);
@@ -50,9 +50,9 @@ export async function PATCH(request: Request) {
     const user = await requireRole(["admin"]);
     const input = arrangementSchema.parse(await request.json());
     if (!input.id) return fail("An arrangement id is required.", 400);
-    if (!findOverseasArrangement(input.id)) return fail("Arrangement not found.", 404);
-    const arrangement = saveOverseasArrangement({ ...input, updatedBy: user.id });
-    audit("overseas_arrangement.updated", user.id, `country=${arrangement.country}`, "overseas_arrangement", arrangement.id);
+    if (!await findOverseasArrangement(input.id)) return fail("Arrangement not found.", 404);
+    const arrangement = await saveOverseasArrangement({ ...input, updatedBy: user.id });
+    await audit("overseas_arrangement.updated", user.id, `country=${arrangement.country}`, "overseas_arrangement", arrangement.id);
     return ok({ arrangement });
   } catch (error) {
     return handleError(error);
@@ -64,9 +64,9 @@ export async function DELETE(request: Request) {
     const user = await requireRole(["admin"]);
     const id = new URL(request.url).searchParams.get("id");
     if (!id) return fail("An arrangement id is required.", 400);
-    if (!findOverseasArrangement(id)) return fail("Arrangement not found.", 404);
-    deactivateOverseasArrangement(id, user.id);
-    audit("overseas_arrangement.deactivated", user.id, null, "overseas_arrangement", id);
+    if (!await findOverseasArrangement(id)) return fail("Arrangement not found.", 404);
+    await deactivateOverseasArrangement(id, user.id);
+    await audit("overseas_arrangement.deactivated", user.id, null, "overseas_arrangement", id);
     return ok({ removed: true });
   } catch (error) {
     return handleError(error);
